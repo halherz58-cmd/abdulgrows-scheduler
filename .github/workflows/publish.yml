@@ -1,0 +1,32 @@
+name: Publish due posts
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: Only test the connection, post nothing
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          CHECK_ONLY: ${{ inputs.check_only }}
+        run: |
+          git config user.name "abdulgrows-scheduler"
+          git config user.email "actions@users.noreply.github.com"
+          if [ -z "$META_PAGE_TOKEN" ]; then echo "Not connected to Meta yet"; exit 0; fi
+          if [ "$CHECK_ONLY" = "true" ]; then python3 publish.py --check; else python3 publish.py; fi
