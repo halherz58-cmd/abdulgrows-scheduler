@@ -14,5 +14,6 @@
       "status": "failed",
       "error": "URLError: <urlopen error [Errno 111] Connection refused>"
     }
-  }
+  },
+  "done": true
 }
