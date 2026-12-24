@@ -11,7 +11,8 @@
   "approved": true,
   "results": {
     "instagram": {
-      "status": "publishing"
+      "status": "failed",
+      "error": "URLError: <urlopen error [Errno 111] Connection refused>"
     }
   }
 }
