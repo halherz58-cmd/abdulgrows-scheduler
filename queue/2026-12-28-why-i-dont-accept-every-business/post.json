@@ -9,5 +9,10 @@
     "facebook"
   ],
   "publish_at": "2026-12-24T15:54:00+08:00",
-  "approved": true
+  "approved": true,
+  "results": {
+    "instagram": {
+      "status": "publishing"
+    }
+  }
 }
