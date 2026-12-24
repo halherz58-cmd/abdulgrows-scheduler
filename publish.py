@@ -205,13 +205,18 @@ def run(now=None):
         name = path.parent.name
         if post.get("approved") is not True or post.get("done"):
             continue
+        try:
+            due = datetime.fromisoformat(post["publish_at"])
+            if due > now:
+                continue
+        except (KeyError, ValueError, TypeError):
+            pass  # validate() reports a bad date below
+        if os.environ.get("SPARSE"):  # download media only for the post that is due
+            git("sparse-checkout", "add", f"/queue/{name}/")
         problems = validate(path.parent, post)
         if problems:
             print(f"{name}: {'; '.join(problems)}")
             bad += 1
-            continue
-        due = datetime.fromisoformat(post["publish_at"])
-        if due > now:
             continue
         results = post.setdefault("results", {})
         for plat in post["platforms"]:

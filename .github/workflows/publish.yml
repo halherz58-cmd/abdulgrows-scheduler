@@ -19,11 +19,18 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /publish.py
+            /queue/*/post.json
       - name: Publish
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          SPARSE: "1"
           CHECK_ONLY: ${{ inputs.check_only }}
         run: |
           git config user.name "abdulgrows-scheduler"
