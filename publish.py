@@ -262,6 +262,14 @@ def run(now=None):
 
 def check():
     """Reads account names only. Posts nothing."""
+    try:
+        info = api("GET", "debug_token", input_token=token()).get("data", {})
+        for label, key in (("Key expires", "expires_at"), ("Account access expires", "data_access_expires_at")):
+            when = info.get(key)
+            print(f"{label}:", datetime.fromtimestamp(when, timezone.utc).date() if when else "never")
+        print("Key type:", info.get("type"), "| permissions:", ", ".join(info.get("scopes", [])))
+    except PostError as e:
+        print("Could not read the key's expiry:", e)
     use_page_token()
     ig = api("GET", os.environ["IG_USER_ID"], fields="username")
     print("Instagram connected:", ig.get("username"))
