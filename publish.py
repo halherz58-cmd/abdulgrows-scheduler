@@ -137,19 +137,33 @@ def wait_ready(cid):
     raise PostError("Instagram took too long to process the file")
 
 
+def ig_upload(ig, f, **params):
+    """Send the video straight to Instagram."""
+    made = api("POST", f"{ig}/media", upload_type="resumable", **params)
+    req = urllib.request.Request(made.get("uri") or f"{RUPLOAD}/{made['id']}", method="POST", data=f.read_bytes())
+    req.add_header("Authorization", f"OAuth {token()}")
+    req.add_header("offset", "0")
+    req.add_header("file_size", str(f.stat().st_size))
+    req.add_header("Content-Type", "application/octet-stream")
+    send(req)
+    return made["id"]
+
+
 def ig_container(ig, f, **params):
+    """Prepare one file. Nothing is public until media_publish, so a second try here is safe."""
     if not is_video(f):
         cid = api("POST", f"{ig}/media", image_url=public_url(f), **params)["id"]
-    else:
-        params.setdefault("media_type", "VIDEO")
-        cid = api("POST", f"{ig}/media", upload_type="resumable", **params)["id"]
-        req = urllib.request.Request(f"{RUPLOAD}/{cid}", method="POST", data=f.read_bytes())
-        req.add_header("Authorization", f"OAuth {token()}")
-        req.add_header("offset", "0")
-        req.add_header("file_size", str(f.stat().st_size))
-        req.add_header("Content-Type", "application/octet-stream")
-        send(req)
-    wait_ready(cid)
+        wait_ready(cid)
+        return cid
+    params.setdefault("media_type", "VIDEO")
+    try:
+        cid = api("POST", f"{ig}/media", video_url=public_url(f), **params)["id"]
+        wait_ready(cid)
+        print("Instagram fetched the video from its link")
+    except PostError as e:
+        print("Fetching by link failed, uploading directly instead:", e)
+        cid = ig_upload(ig, f, **params)
+        wait_ready(cid)
     return cid
 
 
@@ -278,5 +292,30 @@ def check():
     return 0
 
 
+def prepare_test():
+    """Have Instagram process every queued file. Publishes nothing."""
+    use_page_token()
+    bad = 0
+    for path in sorted(QUEUE.glob("*/post.json")):
+        post = json.loads(path.read_text(encoding="utf-8"))
+        name = path.parent.name
+        if post.get("results", {}).get("instagram", {}).get("status") == "posted":
+            continue
+        if os.environ.get("SPARSE"):
+            git("sparse-checkout", "add", f"/queue/{name}/")
+        extra = {"media_type": "REELS"} if post["type"] == "reel" else {"is_carousel_item": "true"}
+        try:
+            for f in post["files"]:
+                ig_container(os.environ["IG_USER_ID"], path.parent / f, **extra)
+            print(f"{name}: accepted by Instagram, not published")
+        except (PostError, OSError, KeyError) as e:
+            bad += 1
+            print(f"{name}: REJECTED {e}".replace(token(), "***"))
+        if os.environ.get("ONLY_FIRST"):
+            break
+    return bad
+
+
 if __name__ == "__main__":
-    sys.exit(1 if (check() if "--check" in sys.argv else run()) else 0)
+    mode = check if "--check" in sys.argv else prepare_test if "--prepare" in sys.argv else run
+    sys.exit(1 if mode() else 0)

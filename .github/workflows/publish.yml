@@ -8,6 +8,14 @@ on:
         description: Only test the connection, post nothing
         type: boolean
         default: true
+      prepare_only:
+        description: Have Instagram check the queued files, post nothing
+        type: boolean
+        default: false
+      only_first:
+        description: With prepare_only, check just the first post
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -32,8 +40,10 @@ jobs:
           FB_PAGE_ID: "754427777752233"
           SPARSE: "1"
           CHECK_ONLY: ${{ inputs.check_only }}
+          PREPARE_ONLY: ${{ inputs.prepare_only }}
+          ONLY_FIRST: ${{ inputs.only_first && '1' || '' }}
         run: |
           git config user.name "abdulgrows-scheduler"
           git config user.email "actions@users.noreply.github.com"
           if [ -z "$META_PAGE_TOKEN" ]; then echo "Not connected to Meta yet"; exit 0; fi
-          if [ "$CHECK_ONLY" = "true" ]; then python3 publish.py --check; else python3 publish.py; fi
+          if [ "$PREPARE_ONLY" = "true" ]; then python3 publish.py --prepare; elif [ "$CHECK_ONLY" = "true" ]; then python3 publish.py --check; else python3 publish.py; fi
