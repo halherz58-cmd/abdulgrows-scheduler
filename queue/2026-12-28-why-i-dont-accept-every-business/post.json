@@ -14,6 +14,9 @@
     "instagram": {
       "status": "failed",
       "error": "PostError: Meta said (400): {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}"
+    },
+    "facebook": {
+      "status": "publishing"
     }
   }
 }
