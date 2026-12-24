@@ -16,7 +16,9 @@
       "error": "PostError: Meta said (400): {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}"
     },
     "facebook": {
-      "status": "publishing"
+      "status": "posted",
+      "id": "2351922508714637",
+      "at": "2026-12-24T07:56:01+00:00"
     }
   }
 }
