@@ -12,8 +12,8 @@ from pathlib import Path
 
 ROOT = Path(os.environ.get("SCHEDULER_ROOT", Path(__file__).resolve().parent))
 QUEUE = ROOT / "queue"
-GRAPH = os.environ.get("GRAPH_URL") or "https://graph.facebook.com/v23.0"
-RUPLOAD = os.environ.get("RUPLOAD_URL") or "https://rupload.facebook.com/ig-api-upload/v23.0"
+GRAPH = os.environ.get("GRAPH_URL") or "https://graph.facebook.com/v27.0"
+RUPLOAD = os.environ.get("RUPLOAD_URL") or "https://rupload.facebook.com/ig-api-upload/v27.0"
 POLL = float(os.environ.get("POLL_SECONDS") or 10)
 MAX_LATE = timedelta(hours=12)
 MAX_BYTES = 95 * 1024 * 1024
@@ -26,6 +26,16 @@ class PostError(Exception):
 
 def token():
     return os.environ["META_PAGE_TOKEN"]
+
+
+def use_page_token():
+    """Accept either a Page key or the owner's own key, and always work as the Page."""
+    page = os.environ.get("FB_PAGE_ID")
+    if page:
+        found = api("GET", page, fields="access_token").get("access_token")
+        if found and found != token():
+            print(f"::add-mask::{found}")
+            os.environ["META_PAGE_TOKEN"] = found
 
 
 def send(req, timeout=600):
@@ -194,7 +204,7 @@ def save(path, post, note):
 
 def run(now=None):
     now, bad = now or datetime.now(timezone.utc), 0
-    items = []
+    items, ready = [], False
     for p in QUEUE.glob("*/post.json"):
         try:
             items.append((p, json.loads(p.read_text(encoding="utf-8"))))
@@ -214,6 +224,9 @@ def run(now=None):
         if os.environ.get("SPARSE"):  # download media only for the post that is due
             git("sparse-checkout", "add", f"/queue/{name}/")
         problems = validate(path.parent, post)
+        if not problems and not ready:
+            use_page_token()
+            ready = True
         if problems:
             print(f"{name}: {'; '.join(problems)}")
             bad += 1
@@ -249,6 +262,7 @@ def run(now=None):
 
 def check():
     """Reads account names only. Posts nothing."""
+    use_page_token()
     ig = api("GET", os.environ["IG_USER_ID"], fields="username")
     print("Instagram connected:", ig.get("username"))
     if os.environ.get("FB_PAGE_ID"):
