@@ -14,7 +14,9 @@
   "approved": true,
   "results": {
     "instagram": {
-      "status": "publishing"
+      "status": "posted",
+      "id": "18105892100432794",
+      "at": "2026-12-31T09:59:37+00:00"
     }
   }
 }
